@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Resume Screening Assistant</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,Helvetica,sans-serif}
+
+html{scroll-behavior:smooth}
+
+body{
+ min-height:100vh;
+ padding:32px;
+ color:#fff;
+ overflow-x:hidden;
+ background:
+   radial-gradient(circle at 8% 12%, #ff3cac 0, transparent 24%),
+   radial-gradient(circle at 88% 15%, #00e5ff 0, transparent 25%),
+   radial-gradient(circle at 15% 88%, #7b2cff 0, transparent 28%),
+   radial-gradient(circle at 82% 82%, #00ff9d 0, transparent 23%),
+   linear-gradient(120deg,#080b2a,#25115c,#053b66,#10224e,#351052);
+ background-size:180% 180%;
+ animation:gradientMove 16s ease-in-out infinite alternate;
+ position:relative;
+}
+
+@keyframes gradientMove{
+ 0%{background-position:0% 0%}
+ 25%{background-position:100% 0%}
+ 50%{background-position:100% 100%}
+ 75%{background-position:0% 100%}
+ 100%{background-position:50% 30%}
+}
+
+/* Animated colorful blobs */
+body:before,
+body:after{
+ content:"";
+ position:fixed;
+ border-radius:50%;
+ pointer-events:none;
+ z-index:-1;
+ mix-blend-mode:screen;
+ filter:blur(65px);
+ opacity:.55;
+}
+
+body:before{
+ width:430px;
+ height:430px;
+ left:-120px;
+ top:15%;
+ background:linear-gradient(135deg,#ff008c,#6c35ff,#00d9ff);
+ animation:blobOne 13s ease-in-out infinite;
+}
+
+body:after{
+ width:500px;
+ height:500px;
+ right:-160px;
+ bottom:0;
+ background:linear-gradient(135deg,#00ffa2,#00c8ff,#ff4bd8);
+ animation:blobTwo 15s ease-in-out infinite;
+}
+
+@keyframes blobOne{
+ 0%,100%{transform:translate(0,0) scale(1)}
+ 35%{transform:translate(280px,-100px) scale(1.2)}
+ 70%{transform:translate(100px,300px) scale(.85)}
+}
+
+@keyframes blobTwo{
+ 0%,100%{transform:translate(0,0) scale(1)}
+ 40%{transform:translate(-260px,-150px) scale(1.25)}
+ 75%{transform:translate(-100px,120px) scale(.9)}
+}
+
+/* Small floating lights */
+body{
+ background-color:#090d2d;
+}
+body .container:before,
+body .container:after{
+ content:"";
+ position:fixed;
+ width:7px;
+ height:7px;
+ border-radius:50%;
+ background:#fff;
+ box-shadow:
+  0 0 18px 5px #ff42c6,
+  170px 90px 0 0 #00e5ff,
+  -220px 240px 0 0 #a75cff,
+  310px 390px 0 0 #2dffb2,
+  -330px 520px 0 0 #ffd34d;
+ opacity:.55;
+ pointer-events:none;
+ animation:floatLights 12s linear infinite;
+ z-index:-1;
+}
+body .container:after{animation-delay:-6s;transform:translate(40vw,10vh)}
+@keyframes floatLights{
+ 0%{transform:translateY(20px) rotate(0)}
+ 50%{transform:translateY(-80px) rotate(180deg)}
+ 100%{transform:translateY(20px) rotate(360deg)}
+}
+
+.container{max-width:1250px;margin:auto}
+
+header{text-align:center;margin-bottom:30px}
+header h1{
+ font-size:38px;
+ margin-bottom:8px;
+ text-shadow:0 0 15px #ff42c6,0 0 30px #7b5cff;
+}
+header p{color:#e1e6ff;font-size:15px}
+
+.grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:22px;
+}
+
+.card{
+ background:linear-gradient(135deg,#ffffff18,#ffffff0a);
+ border:1px solid #ffffff30;
+ border-radius:24px;
+ padding:24px;
+ backdrop-filter:blur(18px);
+ -webkit-backdrop-filter:blur(18px);
+ box-shadow:
+   0 25px 70px #0006,
+   inset 0 1px 0 #ffffff20;
+ margin-bottom:22px;
+}
+
+h2{font-size:21px;margin-bottom:20px}
+label{display:block;font-size:14px;font-weight:bold;margin-bottom:8px}
+.field{margin-bottom:18px}
+
+input,select,textarea{
+ width:100%;
+ border:1px solid #ffffff14;
+ outline:0;
+ border-radius:12px;
+ padding:13px;
+ background:#07122de8;
+ color:white;
+ font-size:14px;
+ box-shadow:inset 0 0 20px #0002;
+}
+input:focus,select:focus,textarea:focus{
+ border-color:#b56cff;
+ box-shadow:0 0 0 2px #b56cff33;
+}
+textarea{min-height:170px;resize:vertical;line-height:1.5}
+
+.upload-box{
+ min-height:260px;
+ border:2px dashed #c26cff;
+ border-radius:20px;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:center;
+ text-align:center;
+ padding:20px;
+ cursor:pointer;
+ background:
+   linear-gradient(135deg,#ff3cac12,#7848ff12,#00d9ff12);
+ transition:.35s;
+ position:relative;
+ overflow:hidden;
+}
+.upload-box:before{
+ content:"";
+ position:absolute;
+ width:180px;height:180px;
+ border-radius:50%;
+ background:#ff3cac30;
+ filter:blur(40px);
+ top:-80px;left:-50px;
+ animation:uploadGlow 6s infinite alternate;
+}
+@keyframes uploadGlow{
+ to{transform:translate(480px,150px);background:#00e5ff35}
+}
+.upload-box:hover{
+ transform:translateY(-2px);
+ border-color:#fff;
+ box-shadow:0 0 35px #bd55ff40, inset 0 0 40px #00d9ff0d;
+}
+#resumeFile{display:none}
+.upload-icon{font-size:48px;margin-bottom:10px;position:relative}
+.upload-box h3,.upload-box p,.upload-box span,.file-info,.hint{position:relative}
+.upload-box h3{font-size:18px;margin-bottom:8px}
+.upload-box p{font-size:13px;color:#d0d6ec;margin-bottom:15px}
+
+.choose-btn,.analyze-btn{
+ background:linear-gradient(90deg,#7b2cff,#ff3cac,#00c8ff);
+ background-size:200% 100%;
+ border:0;color:white;
+ padding:12px 23px;
+ border-radius:11px;
+ font-weight:bold;
+ cursor:pointer;
+ transition:.3s;
+ box-shadow:0 8px 25px #7438ef33;
+}
+.choose-btn:hover,.analyze-btn:hover{
+ background-position:100% 0;
+ transform:translateY(-2px);
+ box-shadow:0 10px 30px #00d9ff44;
+}
+.file-info{margin-top:12px;color:#74ffb0;font-size:13px}
+.hint{margin-top:9px;color:#ffe16b;font-size:12px}
+
+.file-list{margin-top:15px;display:flex;flex-direction:column;gap:9px}
+.file-item{
+ display:flex;align-items:center;gap:9px;padding:10px;
+ border-radius:11px;
+ background:linear-gradient(90deg,#ffffff12,#00d9ff08,#ff3cac08);
+ border:1px solid #ffffff18;
+}
+.file-details{flex:1;min-width:0}
+.file-details strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-details span{font-size:11px;color:#aeb8d0}
+.file-open,.file-remove,.reset-btn{
+ border:0;border-radius:8px;padding:8px 10px;color:white;cursor:pointer
+}
+.file-open{background:#29456d}
+.file-remove{background:#763d4b}
+.reset-btn{background:#34425f;padding:14px 20px;font-weight:bold}
+.buttons{display:flex;gap:10px;margin-top:20px}
+.analyze-btn{flex:1;font-size:15px}
+
+.loading{display:none;text-align:center;margin-top:14px;color:#d9dded}
+.error{
+ display:none;margin-top:12px;padding:11px;border-radius:10px;
+ background:#ff40401f;border:1px solid #e55757;color:#ffbaba
+}
+
+.results{margin-top:0}
+.result-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.badge{
+ display:none;padding:8px 13px;border-radius:20px;
+ background:linear-gradient(90deg,#ffd34d,#ff7a45,#ff3cac);
+ color:#251900;font-size:12px;font-weight:bold;
+}
+.empty{text-align:center;padding:40px;color:#b8c0d8;border:1px dashed #ffffff22;border-radius:15px}
+
+.result{
+ margin-bottom:15px;padding:18px;border-radius:18px;
+ background:linear-gradient(135deg,#ffffff10,#00e5ff08,#ff3cac08);
+ border:1px solid #ffffff15;
+}
+.result.top{
+ border-color:#ffd05a88;
+ box-shadow:0 0 30px #ffbd3b16;
+}
+.result-top{display:flex;align-items:center;gap:18px}
+.circle{
+ width:105px;height:105px;min-width:105px;border-radius:50%;
+ display:flex;justify-content:center;align-items:center;position:relative
+}
+.circle:before{
+ content:"";position:absolute;width:80px;height:80px;border-radius:50%;
+ background:#182342;
+}
+.score{position:relative;text-align:center;z-index:1}
+.score strong{display:block;font-size:23px}.score span{font-size:9px;color:#aeb8ce}
+.info{flex:1}.info h3{font-size:19px;margin-bottom:6px}
+.info p{font-size:13px;color:#adb6ca;margin:3px 0}
+.status{
+ display:inline-block;margin-top:8px;padding:6px 10px;border-radius:15px;
+ font-size:11px;font-weight:bold;background:#1d7045
+}
+.status.mod{background:#76601c}.status.weak{background:#733838}
+.skill-area{margin-top:15px}.skill-title{font-size:12px;font-weight:bold;margin-bottom:7px}
+.skills{display:flex;flex-wrap:wrap;gap:6px}
+.skill{padding:6px 9px;border-radius:20px;background:#1d7045;color:#dcffe9;font-size:11px}
+.skill.missing{background:#71383b;color:#ffe0e0}
+
+@media(max-width:900px){
+ body{padding:15px}.grid{grid-template-columns:1fr}
+}
+@media(max-width:550px){
+ header h1{font-size:27px}.result-top{flex-direction:column;align-items:flex-start}
+ .buttons{flex-direction:column}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+<h1>🤖 AI Resume Screening Assistant</h1>
+<p>Upload multiple resumes and screen them against a job description</p>
+</header>
+
+<div class="grid">
+
+<div class="card">
+<h2>📄 Candidate Resumes</h2>
+
+<div class="field">
+<label>Upload Multiple Resumes</label>
+
+<label class="upload-box" for="resumeFile">
+<div class="upload-icon">📤</div>
+<h3>Upload Multiple Resumes</h3>
+<p>Select 3, 4 or more resumes at once — or add them one by one</p>
+<span class="choose-btn">📁 Choose Resumes</span>
+<div class="file-info" id="fileInfo">No files selected</div>
+<div class="hint">Supported: PDF, DOCX, TXT</div>
+</label>
+
+<input type="file" id="resumeFile" accept=".pdf,.docx,.txt" multiple>
+
+<div class="file-list" id="fileList"></div>
+</div>
+
+<div class="field">
+<label>Resume Information</label>
+<textarea id="resumeText" placeholder="Extracted resume text will appear here..."></textarea>
+</div>
+</div>
+
+<div class="card">
+<h2>💼 Job Requirements</h2>
+
+<div class="field">
+<label>Job Title</label>
+<input id="jobTitle" value="Full Stack Developer">
+</div>
+
+<div class="field">
+<label>Required Experience</label>
+<select id="experience">
+<option>Any Experience</option>
+<option>0-1 Years</option>
+<option>1-3 Years</option>
+<option>3-5 Years</option>
+<option>5+ Years</option>
+</select>
+</div>
+
+<div class="field">
+<label>Job Description</label>
+<textarea id="jobDescription">We are looking for a Full Stack Developer.
+
+Required Skills:
+HTML
+CSS
+JavaScript
+Python
+Java
+SQL
+Git
+AWS
+React
+Node.js
+
+Soft Skills:
+Communication
+Teamwork
+Problem Solving</textarea>
+</div>
+
+<div class="buttons">
+<button class="analyze-btn" onclick="analyzeAllResumes()">🔍 Analyze All Resumes</button>
+<button class="reset-btn" onclick="resetAll()">↻ Reset</button>
+</div>
+
+<div class="loading" id="loading">⏳ Analyzing resumes...</div>
+<div class="error" id="error"></div>
+</div>
+</div>
+
+<div class="card results">
+<div class="result-head">
+<h2>📊 Screening Results</h2>
+<div class="badge" id="topBadge">🏆 Top Candidate Selected</div>
+</div>
+<div id="resultsContainer">
+<div class="empty">📄 Upload multiple resumes and click <b>Analyze All Resumes</b>.</div>
+</div>
+</div>
+
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+let uploadedResumes = [];
+
+const knownSkills = [
+"html","css","javascript","typescript","python","java","c","c++","c#",
+"sql","mysql","postgresql","mongodb","react","react.js","node","node.js",
+"express","angular","vue","git","github","aws","azure","docker","kubernetes",
+"linux","machine learning","deep learning","artificial intelligence","ai",
+"data science","tensorflow","pytorch","communication","teamwork",
+"problem solving","leadership","project management"
+];
+
+document.getElementById("resumeFile").addEventListener("change", async function(event){
+
+    const files = Array.from(event.target.files);
+    if (!files.length) return;
+
+    const fileInfo = document.getElementById("fileInfo");
+    fileInfo.textContent = "⏳ Adding " + files.length + " resume(s)...";
+
+    for (const file of files) {
+        const duplicate = uploadedResumes.some(
+            r => r.name.toLowerCase() === file.name.toLowerCase()
+        );
+        if (duplicate) continue;
+
+        try {
+            const resume = await processFile(file);
+            uploadedResumes.push(resume);
+        } catch(err) {
+            console.error(err);
+        }
+    }
+
+    renderFileList();
+    updateResumeText();
+
+    fileInfo.textContent =
+        uploadedResumes.length + " resume(s) selected";
+
+    event.target.value = "";
+});
+
+async function processFile(file){
+    const ext = file.name.split(".").pop().toLowerCase();
+    let text = "";
+
+    if(ext === "txt") text = await file.text();
+    else if(ext === "pdf") text = await readPDF(file);
+    else if(ext === "docx") text = await readDOCX(file);
+    else throw new Error("Unsupported file");
+
+    return {
+        name:file.name,
+        url:URL.createObjectURL(file),
+        text:cleanText(text)
+    };
+}
+
+async function readPDF(file){
+    const buffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({data:buffer}).promise;
+    let fullText = "";
+
+    for(let pageNo=1; pageNo<=pdf.numPages; pageNo++){
+        const page = await pdf.getPage(pageNo);
+        const content = await page.getTextContent();
+        fullText += content.items.map(x=>x.str).join(" ") + "\n";
+    }
+    return fullText;
+}
+
+async function readDOCX(file){
+    const buffer = await file.arrayBuffer();
+    const result = await mammoth.extractRawText({arrayBuffer:buffer});
+    return result.value;
+}
+
+function cleanText(text){
+    return text.replace(/\s+/g," ").trim();
+}
+
+function updateResumeText(){
+    document.getElementById("resumeText").value =
+        uploadedResumes.map(r =>
+            "===== " + r.name + " =====\n\n" + r.text
+        ).join("\n\n");
+}
+
+function renderFileList(){
+    const list = document.getElementById("fileList");
+    list.innerHTML = "";
+
+    uploadedResumes.forEach((resume,index)=>{
+        const item = document.createElement("div");
+        item.className = "file-item";
+
+        item.innerHTML = `
+            <div>📄</div>
+            <div class="file-details">
+                <strong>${escapeHTML(resume.name)}</strong>
+                <span>Resume ${index+1}</span>
+            </div>
+            <button class="file-open" onclick="openResume(${index})">👁 Open</button>
+            <button class="file-remove" onclick="removeResume(${index})">✕</button>
+        `;
+        list.appendChild(item);
+    });
+}
+
+function openResume(index){
+    if(uploadedResumes[index]) window.open(uploadedResumes[index].url,"_blank");
+}
+
+function removeResume(index){
+    if(!uploadedResumes[index]) return;
+
+    URL.revokeObjectURL(uploadedResumes[index].url);
+    uploadedResumes.splice(index,1);
+
+    renderFileList();
+    updateResumeText();
+
+    document.getElementById("fileInfo").textContent =
+        uploadedResumes.length
+        ? uploadedResumes.length + " resume(s) selected"
+        : "No files selected";
+}
+
+function getRequiredSkills(text){
+    const lower = text.toLowerCase();
+    const skills = [];
+
+    knownSkills.forEach(skill=>{
+        if(lower.includes(skill.toLowerCase()) && !skills.includes(skill)){
+            skills.push(skill);
+        }
+    });
+    return skills;
+}
+
+function hasSkill(text,skill){
+    const lower = text.toLowerCase();
+
+    if(skill==="react" || skill==="react.js") return lower.includes("react");
+    if(skill==="node" || skill==="node.js") return lower.includes("node");
+
+    return lower.includes(skill.toLowerCase());
+}
+
+function analyzeAllResumes(){
+
+    hideError();
+
+    if(uploadedResumes.length===0){
+        showError("Please select at least one resume.");
+        return;
+    }
+
+    const jobTitle = document.getElementById("jobTitle").value.trim();
+    const description = document.getElementById("jobDescription").value.trim();
+
+    if(!description){
+        showError("Please enter Job Description.");
+        return;
+    }
+
+    const requiredSkills = getRequiredSkills(description);
+
+    document.getElementById("loading").style.display="block";
+
+    setTimeout(()=>{
+        const results = uploadedResumes.map(resume=>{
+
+            const matched=[];
+            const missing=[];
+
+            requiredSkills.forEach(skill=>{
+                if(hasSkill(resume.text,skill)) matched.push(skill);
+                else missing.push(skill);
+            });
+
+            let score = requiredSkills.length
+                ? Math.round(matched.length / requiredSkills.length * 100)
+                : 0;
+
+            if(/bachelor|b\.tech|btech|degree|master|m\.tech|mca/i.test(resume.text))
+                score += 3;
+
+            if(/experience|internship|developer|engineer|worked/i.test(resume.text))
+                score += 3;
+
+            score = Math.min(score,100);
+
+            return {
+                name:resume.name,
+                url:resume.url,
+                score,
+                matched,
+                missing
+            };
+        });
+
+        results.sort((a,b)=>b.score-a.score);
+        displayResults(results,jobTitle);
+
+        document.getElementById("loading").style.display="none";
+    },700);
+}
+
+function displayResults(results,jobTitle){
+
+    const container = document.getElementById("resultsContainer");
+    container.innerHTML="";
+    document.getElementById("topBadge").style.display="block";
+
+    results.forEach((r,index)=>{
+
+        let status, statusClass="";
+
+        if(r.score>=80) status="🟢 Strong Candidate";
+        else if(r.score>=50){
+            status="🟡 Moderate Candidate";
+            statusClass="mod";
+        } else {
+            status="🔴 Weak Candidate";
+            statusClass="weak";
+        }
+
+        const deg = r.score * 3.6;
+
+        const matchedHTML = r.matched.length
+            ? r.matched.map(s=>`<span class="skill">${escapeHTML(s)}</span>`).join("")
+            : `<span class="skill missing">No matching skills</span>`;
+
+        const missingHTML = r.missing.length
+            ? r.missing.map(s=>`<span class="skill missing">${escapeHTML(s)}</span>`).join("")
+            : `<span class="skill">All required skills found 🎉</span>`;
+
+        const card=document.createElement("div");
+        card.className="result"+(index===0?" top":"");
+
+        card.innerHTML=`
+            <div class="result-top">
+                <div class="circle"
+                     style="background:conic-gradient(#20d36b ${deg}deg,#202c4b ${deg}deg)">
+                    <div class="score">
+                        <strong>${r.score}%</strong>
+                        <span>MATCH</span>
+                    </div>
+                </div>
+
+                <div class="info">
+                    <h3>${index===0?"🏆 ":""}${escapeHTML(r.name)}</h3>
+                    <p>Job: ${escapeHTML(jobTitle)}</p>
+                    <p>Matched ${r.matched.length} of ${r.matched.length+r.missing.length} required skills</p>
+                    <span class="status ${statusClass}">${status}</span>
+                </div>
+
+                <button class="file-open" onclick="window.open('${r.url}','_blank')">👁 Open</button>
+            </div>
+
+            <div class="skill-area">
+                <div class="skill-title">✅ Matched Skills</div>
+                <div class="skills">${matchedHTML}</div>
+            </div>
+
+            <div class="skill-area">
+                <div class="skill-title">❌ Missing Skills</div>
+                <div class="skills">${missingHTML}</div>
+            </div>
+        `;
+
+        container.appendChild(card);
+    });
+}
+
+function resetAll(){
+
+    uploadedResumes.forEach(r=>{
+        if(r.url) URL.revokeObjectURL(r.url);
+    });
+
+    uploadedResumes=[];
+
+    document.getElementById("resumeFile").value="";
+    document.getElementById("fileList").innerHTML="";
+    document.getElementById("resumeText").value="";
+    document.getElementById("fileInfo").textContent="No files selected";
+
+    document.getElementById("resultsContainer").innerHTML=
+        `<div class="empty">📄 Upload multiple resumes and click <b>Analyze All Resumes</b>.</div>`;
+
+    document.getElementById("topBadge").style.display="none";
+    hideError();
+}
+
+function showError(message){
+    const e=document.getElementById("error");
+    e.textContent="⚠️ "+message;
+    e.style.display="block";
+}
+
+function hideError(){
+    document.getElementById("error").style.display="none";
+}
+
+function escapeHTML(text){
+    return String(text)
+      .replace(/&/g,"&amp;")
+      .replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;");
+      .replace(/'/g,"&#039;");
+}
+</script>
+</body>
+</html>
